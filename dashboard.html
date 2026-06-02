@@ -1,0 +1,690 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AUC FoodBot — Kitchen Dashboard</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg: #0D1B2A;
+      --card: #1B3A5C;
+      --card-ready: #1A7A4A;
+      --accent: #0F7B8C;
+      --accent-hover: #0e8fa4;
+      --red: #e53e3e;
+      --green: #38a169;
+      --orange: #dd6b20;
+      --text: #e2e8f0;
+      --muted: #a0aec0;
+      --border: rgba(255,255,255,0.08);
+    }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: system-ui, -apple-system, Arial, sans-serif;
+      font-size: 16px;
+      min-height: 100vh;
+    }
+
+    /* ── HEADER ── */
+    header {
+      background: #0a1520;
+      border-bottom: 1px solid var(--border);
+      padding: 16px 24px;
+      position: sticky;
+      top: 0;
+      z-index: 100;
+    }
+
+    .header-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+
+    .brand h1 {
+      font-size: 22px;
+      font-weight: 700;
+      color: #fff;
+      letter-spacing: -0.3px;
+    }
+
+    .brand p {
+      font-size: 13px;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+
+    .header-right {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+
+    #clock {
+      font-size: 20px;
+      font-weight: 600;
+      color: var(--accent);
+      font-variant-numeric: tabular-nums;
+      letter-spacing: 1px;
+    }
+
+    .test-btn {
+      background: transparent;
+      border: 1px solid var(--accent);
+      color: var(--accent);
+      padding: 7px 14px;
+      border-radius: 6px;
+      font-size: 13px;
+      cursor: pointer;
+      transition: background 0.2s;
+    }
+
+    .test-btn:hover { background: rgba(15,123,140,0.15); }
+
+    /* ── STATS BAR ── */
+    .stats-bar {
+      margin-top: 14px;
+      display: flex;
+      gap: 24px;
+      flex-wrap: wrap;
+    }
+
+    .stat {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 14px;
+      color: var(--muted);
+    }
+
+    .stat-value {
+      font-weight: 700;
+      font-size: 18px;
+      color: var(--text);
+    }
+
+    .stat-value.pending { color: var(--red); }
+    .stat-value.completed { color: var(--green); }
+    .stat-value.revenue { color: #f6ad55; }
+
+    /* ── MAIN ── */
+    main {
+      padding: 24px;
+      max-width: 1400px;
+      margin: 0 auto;
+    }
+
+    /* ── EMPTY STATE ── */
+    .empty-state {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      min-height: 60vh;
+      gap: 20px;
+      text-align: center;
+    }
+
+    .pulse-circle {
+      width: 80px;
+      height: 80px;
+      border-radius: 50%;
+      background: var(--card);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 32px;
+      animation: pulse 2s ease-in-out infinite;
+    }
+
+    @keyframes pulse {
+      0%, 100% { transform: scale(1); opacity: 1; }
+      50% { transform: scale(1.08); opacity: 0.7; }
+    }
+
+    .empty-state p {
+      font-size: 18px;
+      color: var(--muted);
+    }
+
+    /* ── ORDER GRID ── */
+    .orders-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+      gap: 20px;
+    }
+
+    /* ── ORDER CARD ── */
+    .order-card {
+      background: var(--card);
+      border-radius: 12px;
+      overflow: hidden;
+      border: 1px solid var(--border);
+      transition: background 0.4s, border-color 0.4s;
+    }
+
+    .order-card.ready {
+      background: var(--card-ready);
+      border-color: rgba(56,161,105,0.4);
+    }
+
+    .card-header {
+      padding: 16px 18px 12px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .order-id {
+      font-size: 20px;
+      font-weight: 800;
+      color: #fff;
+      letter-spacing: 0.5px;
+    }
+
+    .order-id span {
+      font-size: 13px;
+      font-weight: 400;
+      color: var(--muted);
+      margin-left: 4px;
+    }
+
+    .restaurant-name {
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--accent);
+      margin-top: 3px;
+    }
+
+    .restaurant-location {
+      font-size: 12px;
+      color: var(--muted);
+      margin-top: 1px;
+    }
+
+    .status-badge {
+      padding: 4px 10px;
+      border-radius: 20px;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.5px;
+      text-transform: uppercase;
+      white-space: nowrap;
+    }
+
+    .status-badge.pending { background: rgba(229,62,62,0.2); color: #fc8181; }
+    .status-badge.pending_payment { background: rgba(246,173,85,0.2); color: #f6ad55; }
+    .status-badge.paid { background: rgba(78,205,196,0.2); color: #4ECDC4; }
+    .status-badge.ready { background: rgba(56,161,105,0.25); color: #68d391; }
+
+    .card-body { padding: 14px 18px; }
+
+    .meta-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 13px;
+      color: var(--muted);
+      margin-bottom: 12px;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .customer-id {
+      font-family: monospace;
+      background: rgba(255,255,255,0.06);
+      padding: 3px 8px;
+      border-radius: 4px;
+      font-size: 12px;
+    }
+
+    .time-ago { font-size: 12px; color: var(--muted); }
+
+    /* ── ITEMS LIST ── */
+    .items-list {
+      list-style: none;
+      margin-bottom: 14px;
+    }
+
+    .items-list li {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 6px 0;
+      font-size: 14px;
+      border-bottom: 1px solid var(--border);
+      gap: 8px;
+    }
+
+    .items-list li:last-child { border-bottom: none; }
+
+    .item-name { flex: 1; color: var(--text); }
+    .item-price { color: var(--muted); white-space: nowrap; font-size: 13px; }
+
+    /* ── TOTALS ── */
+    .totals {
+      background: rgba(0,0,0,0.2);
+      border-radius: 8px;
+      padding: 10px 12px;
+      margin-bottom: 14px;
+      font-size: 13px;
+    }
+
+    .totals-row {
+      display: flex;
+      justify-content: space-between;
+      padding: 3px 0;
+      color: var(--muted);
+    }
+
+    .totals-row.grand {
+      font-size: 16px;
+      font-weight: 700;
+      color: #fff;
+      margin-top: 4px;
+      padding-top: 6px;
+      border-top: 1px solid var(--border);
+    }
+
+    /* ── PAYMENT BADGE ── */
+    .payment-badge {
+      display: inline-block;
+      background: rgba(221,107,32,0.2);
+      color: #f6ad55;
+      padding: 4px 10px;
+      border-radius: 4px;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.5px;
+      text-transform: uppercase;
+      margin-bottom: 14px;
+    }
+
+    /* ── READY BUTTON ── */
+    .card-footer { padding: 0 18px 18px; }
+
+    .ready-btn {
+      width: 100%;
+      padding: 14px;
+      background: linear-gradient(135deg, var(--accent) 0%, #0a6275 100%);
+      color: #fff;
+      border: none;
+      border-radius: 8px;
+      font-size: 15px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: opacity 0.2s, transform 0.1s;
+      letter-spacing: 0.3px;
+    }
+
+    .ready-btn:hover:not(:disabled) { opacity: 0.9; transform: translateY(-1px); }
+    .ready-btn:active:not(:disabled) { transform: translateY(0); }
+
+    .ready-btn.notified {
+      background: linear-gradient(135deg, #2d6a4f 0%, #1b4332 100%);
+      cursor: default;
+      opacity: 0.85;
+    }
+
+    .notified-time {
+      text-align: center;
+      font-size: 12px;
+      color: #68d391;
+      margin-top: 8px;
+    }
+
+    /* ── RESPONSIVE ── */
+    @media (max-width: 600px) {
+      header { padding: 12px 16px; }
+      main { padding: 16px; }
+      .orders-grid { grid-template-columns: 1fr; }
+      .brand h1 { font-size: 18px; }
+      #clock { font-size: 17px; }
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="header-top">
+    <div class="brand">
+      <h1>🍽️ AUC FoodBot</h1>
+      <p>Kitchen Dashboard</p>
+    </div>
+    <div class="header-right">
+      <div id="clock">--:--:--</div>
+      <button class="test-btn" onclick="createTestOrder()">+ Create Test Order</button>
+    </div>
+  </div>
+  <div class="stats-bar">
+    <div class="stat">
+      <span>Pending:</span>
+      <span class="stat-value pending" id="stat-pending">0</span>
+    </div>
+    <div class="stat">
+      <span>Completed:</span>
+      <span class="stat-value completed" id="stat-completed">0</span>
+    </div>
+    <div class="stat">
+      <span>Revenue:</span>
+      <span class="stat-value revenue" id="stat-revenue">0 EGP</span>
+    </div>
+  </div>
+</header>
+
+<main>
+  <div id="orders-container">
+    <div class="empty-state" id="empty-state">
+      <div class="pulse-circle">⏳</div>
+      <p>Waiting for orders...</p>
+    </div>
+    <div class="orders-grid" id="orders-grid" style="display:none;"></div>
+  </div>
+</main>
+
+<script>
+  // ── State ──────────────────────────────────────────────────────────────────
+  let knownOrders = [];
+  let lastOrderCount = 0;
+
+  // ── Clock ─────────────────────────────────────────────────────────────────
+  function updateClock() {
+    const now = new Date();
+    document.getElementById("clock").textContent = now.toLocaleTimeString("en-US", {
+      hour12: false, hour: "2-digit", minute: "2-digit", second: "2-digit"
+    });
+  }
+  setInterval(updateClock, 1000);
+  updateClock();
+
+  // ── Sound ─────────────────────────────────────────────────────────────────
+  function playBeep() {
+    try {
+      const ctx = new AudioContext();
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.frequency.value = 800;
+      gain.gain.setValueAtTime(0.3, ctx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.4);
+      osc.start(ctx.currentTime);
+      osc.stop(ctx.currentTime + 0.4);
+    } catch (e) {}
+  }
+
+  // ── Time helpers ──────────────────────────────────────────────────────────
+  function timeAgo(isoString) {
+    const diff = Math.floor((Date.now() - new Date(isoString)) / 1000);
+    if (diff < 60) return `${diff}s ago`;
+    if (diff < 3600) return `${Math.floor(diff / 60)}m ago`;
+    return `${Math.floor(diff / 3600)}h ago`;
+  }
+
+  function formatTime(isoString) {
+    if (!isoString) return "";
+    return new Date(isoString).toLocaleTimeString("en-US", {
+      hour12: false, hour: "2-digit", minute: "2-digit"
+    });
+  }
+
+  function lastFour(str) {
+    const digits = String(str).replace(/\D/g, "");
+    return digits.slice(-4) || "????";
+  }
+
+  // ── Stats ─────────────────────────────────────────────────────────────────
+  function updateStats(orders) {
+    const pending = orders.filter(o => o.status === "pending").length;
+    const completed = orders.filter(o => o.status === "ready").length;
+    const revenue = orders.filter(o => o.status === "ready")
+                          .reduce((s, o) => s + (o.grandTotal || 0), 0);
+    document.getElementById("stat-pending").textContent = pending;
+    document.getElementById("stat-completed").textContent = completed;
+    document.getElementById("stat-revenue").textContent = revenue + " EGP";
+  }
+
+  // ── Render card ───────────────────────────────────────────────────────────
+  function renderCard(order) {
+    const shortId = String(order.id).slice(-4);
+    const custId  = lastFour(order.phone);
+    const isReady = order.status === "ready";
+
+    const itemRows = (order.items || []).map(item =>
+      `<li>
+        <span class="item-name">${item.emoji ? item.emoji + " " : ""}${item.name}</span>
+        <span class="item-price">${item.price} EGP</span>
+      </li>`
+    ).join("");
+
+    const notifiedBlock = isReady
+      ? `<div class="notified-time">Notified at ${formatTime(order.readyAt)}</div>`
+      : "";
+
+    const btnHtml = isReady
+      ? `<button class="ready-btn notified" disabled>✓ Notified</button>`
+      : `<button class="ready-btn" id="btn-${order.id}" onclick="markReady('${order.id}')">🔔 READY — Notify Student</button>`;
+
+    const statusLabel = order.status === "ready" ? "READY" : "PENDING";
+
+    let paymentBadge;
+    if (order.paymentMethod === "card") {
+      paymentBadge = order.paymentStatus === "paid"
+        ? `<div class="payment-badge" style="background:rgba(46,204,113,.15);color:#2ECC71">💳 CARD (ONLINE) — PAID ✅</div>`
+        : `<div class="payment-badge" style="background:rgba(246,173,85,.2);color:#f6ad55">💳 CARD (ONLINE) — PENDING</div>`;
+    } else if (order.paymentMethod === "cash") {
+      paymentBadge = `<div class="payment-badge">💵 CASH ON PICKUP</div>`;
+    } else {
+      paymentBadge = `<div class="payment-badge" style="color:#7A8FA6">⏳ Awaiting payment choice</div>`;
+    }
+
+    return `
+      <div class="order-card${isReady ? " ready" : ""}" id="card-${order.id}">
+        <div class="card-header">
+          <div>
+            <div class="order-id">#${shortId}<span>Order</span></div>
+            <div class="restaurant-name">${order.restaurant ? order.restaurant.name : ""}</div>
+            <div class="restaurant-location">📍 ${order.restaurant ? order.restaurant.location : ""}</div>
+          </div>
+          <span class="status-badge ${order.status}">${statusLabel}</span>
+        </div>
+        <div class="card-body">
+          <div class="meta-row">
+            <span class="customer-id">Customer ****${custId}</span>
+            <span class="time-ago" id="ago-${order.id}">${timeAgo(order.time)}</span>
+          </div>
+          <ul class="items-list">${itemRows}</ul>
+          <div class="totals">
+            <div class="totals-row"><span>Food total</span><span>${order.foodTotal} EGP</span></div>
+            <div class="totals-row"><span>Convenience fee</span><span>${order.convenienceFee || 5} EGP</span></div>
+            <div class="totals-row grand"><span>TOTAL</span><span>${order.grandTotal} EGP</span></div>
+          </div>
+          ${paymentBadge}
+        </div>
+        <div class="card-footer">
+          ${btnHtml}
+          ${notifiedBlock}
+        </div>
+      </div>`;
+  }
+
+  // ── Full render pass ───────────────────────────────────────────────────────
+  function renderOrders(orders) {
+    const grid = document.getElementById("orders-grid");
+    const empty = document.getElementById("empty-state");
+
+    if (orders.length === 0) {
+      grid.style.display = "none";
+      empty.style.display = "flex";
+      return;
+    }
+
+    empty.style.display = "none";
+    grid.style.display = "grid";
+
+    // Sort: pending first, then ready, newest first within each group
+    const sorted = [...orders].sort((a, b) => {
+      if (a.status !== b.status) return a.status === "pending" ? -1 : 1;
+      return Number(b.id) - Number(a.id);
+    });
+
+    // Diff: only re-render cards that changed
+    const existingIds = new Set([...grid.querySelectorAll(".order-card")].map(el => el.id));
+    const incomingIds = new Set(sorted.map(o => `card-${o.id}`));
+
+    // Remove cards no longer present
+    for (const id of existingIds) {
+      if (!incomingIds.has(id)) {
+        const el = document.getElementById(id);
+        if (el) el.remove();
+      }
+    }
+
+    // Insert or update cards
+    sorted.forEach((order, i) => {
+      const cardId = `card-${order.id}`;
+      const existing = document.getElementById(cardId);
+      const newHtml = renderCard(order);
+
+      if (!existing) {
+        // Insert at correct position
+        const tempDiv = document.createElement("div");
+        tempDiv.innerHTML = newHtml;
+        const newCard = tempDiv.firstElementChild;
+        const children = [...grid.children];
+        if (i >= children.length) {
+          grid.appendChild(newCard);
+        } else {
+          grid.insertBefore(newCard, children[i]);
+        }
+      } else {
+        // Only update status badge, button, and notified text if status changed
+        const prevOrder = knownOrders.find(o => o.id === order.id);
+        if (!prevOrder || prevOrder.status !== order.status || prevOrder.paymentStatus !== order.paymentStatus) {
+          const badge = existing.querySelector(".status-badge");
+          if (badge) {
+            badge.className = `status-badge ${order.status}`;
+            badge.textContent = order.status.toUpperCase();
+          }
+          const btn = existing.querySelector(`#btn-${order.id}`);
+          if (btn && order.status === "ready") {
+            btn.textContent = "✓ Notified";
+            btn.className = "ready-btn notified";
+            btn.disabled = true;
+          }
+          const footer = existing.querySelector(".card-footer");
+          if (footer && order.status === "ready" && order.readyAt) {
+            let notified = footer.querySelector(".notified-time");
+            if (!notified) {
+              notified = document.createElement("div");
+              notified.className = "notified-time";
+              footer.appendChild(notified);
+            }
+            notified.textContent = `Notified at ${formatTime(order.readyAt)}`;
+          }
+          existing.classList.toggle("ready", order.status === "ready");
+        }
+      }
+    });
+  }
+
+  // ── Update time-ago labels every 30s ─────────────────────────────────────
+  function refreshTimeLabels() {
+    for (const order of knownOrders) {
+      const el = document.getElementById(`ago-${order.id}`);
+      if (el) el.textContent = timeAgo(order.time);
+    }
+  }
+  setInterval(refreshTimeLabels, 30000);
+
+  // ── Poll ──────────────────────────────────────────────────────────────────
+  async function fetchOrders() {
+    try {
+      const res = await fetch("/orders");
+      const orders = await res.json();
+
+      // Sound alert on new orders
+      if (orders.length > lastOrderCount && lastOrderCount > 0) {
+        playBeep();
+      }
+      lastOrderCount = orders.length;
+
+      renderOrders(orders);
+      updateStats(orders);
+      knownOrders = orders;
+    } catch (e) {
+      console.error("Poll error:", e);
+    }
+  }
+
+  setInterval(fetchOrders, 3000);
+  fetchOrders();
+
+  // ── Mark ready ────────────────────────────────────────────────────────────
+  async function markReady(orderId) {
+    const btn = document.getElementById(`btn-${orderId}`);
+    if (!btn || btn.disabled) return;
+    orderId = String(orderId);
+
+    btn.disabled = true;
+    btn.textContent = "Sending...";
+
+    try {
+      const res = await fetch(`/orders/${orderId}/ready`, { method: "POST" });
+      if (!res.ok) throw new Error("Failed");
+      btn.textContent = "✓ Notified";
+      btn.className = "ready-btn notified";
+
+      const card = document.getElementById(`card-${orderId}`);
+      if (card) card.classList.add("ready");
+
+      const badge = card && card.querySelector(".status-badge");
+      if (badge) {
+        badge.className = "status-badge ready";
+        badge.textContent = "READY";
+      }
+
+      const footer = card && card.querySelector(".card-footer");
+      if (footer) {
+        const notified = document.createElement("div");
+        notified.className = "notified-time";
+        notified.textContent = `Notified at ${new Date().toLocaleTimeString("en-US", { hour12: false, hour: "2-digit", minute: "2-digit" })}`;
+        footer.appendChild(notified);
+      }
+
+      // Update local knownOrders
+      const order = knownOrders.find(o => o.id === orderId);
+      if (order) { order.status = "ready"; order.readyAt = new Date().toISOString(); }
+
+      updateStats(knownOrders);
+    } catch (e) {
+      btn.disabled = false;
+      btn.textContent = "🔔 READY — Notify Student";
+      alert("Failed to mark order ready. Please try again.");
+    }
+  }
+
+  // ── Test order ────────────────────────────────────────────────────────────
+  async function createTestOrder() {
+    try {
+      const res = await fetch("/dashboard/test");
+      if (res.redirected || res.ok) {
+        await fetchOrders();
+        playBeep();
+      }
+    } catch (e) {
+      console.error("Test order error:", e);
+    }
+  }
+</script>
+</body>
+</html>
